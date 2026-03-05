@@ -6,17 +6,27 @@ jobs:
     runs-on: macos-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v3
+        uses: actions/checkout@v4
 
-      - name: Create Xcode Project
+      - name: Create Swift Package Project
         run: |
-          # Este comando transforma seus arquivos soltos em um projeto que o Mac entende
-          swift package init --type executable --name ImoveisApp
+          # Organiza os arquivos para o compilador
+          mkdir -p Sources/App
+          cp *.swift Sources/App/
           
+          echo "// swift-tools-version:5.9
+          import PackageDescription
+          let package = Package(
+              name: \"marcadordevisita2\",
+              platforms: [.iOS(.v17)],
+              products: [.executable(name: \"marcadordevisita2\", targets: [\"App\"])],
+              targets: [.target(name: \"App\", path: \"Sources/App\")]
+          )" > Package.swift
+
       - name: Build for iOS
         run: |
           xcodebuild build \
-          -scheme ImoveisApp \
+          -scheme marcadordevisita2 \
           -destination 'generic/platform=iOS' \
           -configuration Release \
           CODE_SIGNING_ALLOWED=NO \
@@ -25,12 +35,12 @@ jobs:
       - name: Create IPA
         run: |
           mkdir -p Payload
-          # Procure o executável buildado e coloca na pasta para o iPhone
-          find . -name "ImoveisApp.app" -exec cp -r {} Payload/ \;
-          zip -r ImoveisApp.ipa Payload
+          # Procura o arquivo .app gerado e coloca na pasta para o iPhone
+          find . -name "*.app" -exec cp -r {} Payload/ \;
+          zip -r MarcadorVisitas.ipa Payload
 
       - name: Upload Artifact
-        uses: actions/upload-artifact@v3
+        uses: actions/upload-artifact@v4
         with:
           name: App-Instalavel
-          path: ImoveisApp.ipa
+          path: MarcadorVisitas.ipa
