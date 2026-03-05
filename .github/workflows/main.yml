@@ -1,0 +1,36 @@
+name: Build iOS App
+on: [push]
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v3
+
+      - name: Create Xcode Project
+        run: |
+          # Este comando transforma seus arquivos soltos em um projeto que o Mac entende
+          swift package init --type executable --name ImoveisApp
+          
+      - name: Build for iOS
+        run: |
+          xcodebuild build \
+          -scheme ImoveisApp \
+          -destination 'generic/platform=iOS' \
+          -configuration Release \
+          CODE_SIGNING_ALLOWED=NO \
+          CODE_SIGNING_REQUIRED=NO
+
+      - name: Create IPA
+        run: |
+          mkdir -p Payload
+          # Procure o executável buildado e coloca na pasta para o iPhone
+          find . -name "ImoveisApp.app" -exec cp -r {} Payload/ \;
+          zip -r ImoveisApp.ipa Payload
+
+      - name: Upload Artifact
+        uses: actions/upload-artifact@v3
+        with:
+          name: App-Instalavel
+          path: ImoveisApp.ipa
